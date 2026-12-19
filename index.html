@@ -1,451 +1,423 @@
+
 <!DOCTYPE html>
-
 <html lang="es">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>Moonflower 🌙</title>
+<meta name="theme-color" content="#070b20">
+<title>Tu flor de luna 🌙</title>
 
 <style>
-
 *{box-sizing:border-box}
 
-html,body{margin:0;width:100%;height:100%;overflow:hidden}
-
-body{background:#070b25}
-
-canvas{width:100%;height:100%;display:block}
-
-.note{
-
- position:fixed;bottom:7%;width:100%;
-
- text-align:center;color:#b5bedb;
-
- font:12px Georgia,serif;letter-spacing:5px;
-
- text-shadow:0 0 12px #b8c9ff;
-
- pointer-events:none
-
+body{
+ margin:0;
+ overflow:hidden;
+ background:#070b20;
+ color:#fff;
+ font-family:Georgia,serif;
 }
 
-</style>
+canvas{
+ position:fixed;
+ inset:0;
+ width:100%;
+ height:100%;
+}
 
+.welcome{
+ position:fixed;
+ inset:0;
+ z-index:3;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ padding:28px;
+ background:radial-gradient(ellipse at center,
+ rgba(28,40,83,.35),rgba(5,9,29,.88));
+ transition:opacity 1.5s,visibility 1.5s;
+}
+
+.welcome.hide{
+ opacity:0;
+ visibility:hidden;
+ pointer-events:none;
+}
+
+.moon{
+ font-size:42px;
+ margin-bottom:25px;
+ filter:drop-shadow(0 0 18px #c4d8ff);
+ animation:float 4s ease-in-out infinite;
+}
+
+h1{
+ font-size:clamp(27px,7vw,39px);
+ font-weight:normal;
+ color:#f1e8d8;
+ margin:0 0 20px;
+ text-shadow:0 0 25px #8d9dc9;
+}
+
+.intro{
+ max-width:310px;
+ color:#bac5e4;
+ font-size:16px;
+ line-height:1.8;
+ margin-bottom:34px;
+}
+
+button{
+ border:1px solid rgba(222,229,255,.55);
+ background:rgba(174,190,230,.09);
+ color:#f3eddf;
+ border-radius:40px;
+ padding:15px 27px;
+ font-family:Georgia,serif;
+ font-size:15px;
+ letter-spacing:1px;
+ box-shadow:0 0 22px rgba(175,197,255,.15);
+ transition:.3s;
+}
+
+button:active{
+ transform:scale(.95);
+ background:rgba(174,190,230,.2);
+}
+
+.signature{
+ position:fixed;
+ z-index:2;
+ bottom:8%;
+ left:0;
+ width:100%;
+ text-align:center;
+ opacity:0;
+ transform:translateY(12px);
+ transition:opacity 2s,transform 2s;
+ pointer-events:none;
+}
+
+.signature.show{
+ opacity:1;
+ transform:translateY(0);
+}
+
+.signature h2{
+ font-size:clamp(25px,6vw,34px);
+ font-weight:normal;
+ font-style:italic;
+ color:#f1e4ca;
+ margin:0 0 12px;
+ text-shadow:0 0 18px #b4c5ee;
+}
+
+.signature p{
+ color:#b9c6e2;
+ font-size:13px;
+ letter-spacing:1px;
+ margin:0;
+}
+
+@keyframes float{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-12px)}
+}
+</style>
 </head>
 
 <body>
 
-<canvas id="c"></canvas>
+<canvas id="sky"></canvas>
 
-<div class="note">MOONFLOWER · OPEN AT DUSK</div>
+<div class="welcome" id="welcome">
+ <div class="moon">☾</div>
+ <h1>Para la fantasma<br>come Quipitos</h1>
+ <p class="intro">
+ Hay pequeños detalles que merecen
+ tener su propia luz...
+ </p>
+ <button id="reveal">Descubre tu sorpresa ✨</button>
+</div>
+
+<div class="signature" id="signature">
+ <h2>Tu flor de luna</h2>
+ <p>Hecha de luz y magia digital para ti</p>
+</div>
 
 <script>
+const canvas=document.getElementById("sky");
+const ctx=canvas.getContext("2d");
 
-const c=document.getElementById("c");
-
-const ctx=c.getContext("2d");
-
-let w,h,t=0,dpr=1;
+let w,h,t=0,revealed=false;
+let dpr=1;
 
 function resize(){
-
  dpr=Math.min(devicePixelRatio||1,2);
-
- w=innerWidth;h=innerHeight;
-
- c.width=w*dpr;c.height=h*dpr;
-
+ w=innerWidth;
+ h=innerHeight;
+ canvas.width=w*dpr;
+ canvas.height=h*dpr;
  ctx.setTransform(dpr,0,0,dpr,0,0);
-
 }
+addEventListener("resize",resize);
+resize();
 
-onresize=resize;resize();
-
-const stars=Array.from({length:260},()=>({
-
- x:Math.random(),y:Math.random(),
-
- r:Math.random()*1.5+.2,
-
- p:Math.random()*6.28,
-
- s:Math.random()*.025+.006
-
+const stars=Array.from({length:230},()=>({
+ x:Math.random(),
+ y:Math.random(),
+ r:Math.random()*1.4+.2,
+ p:Math.random()*6.28
 }));
 
-const motes=Array.from({length:35},()=>({
-
- x:Math.random(),y:Math.random(),
-
- r:Math.random()*2+.5,
-
+const particles=Array.from({length:45},()=>({
+ x:Math.random(),
+ y:Math.random(),
+ r:Math.random()*1.5+.4,
+ speed:Math.random()*.0005+.0002,
  p:Math.random()*6.28
-
 }));
 
 const moths=Array.from({length:6},(_,i)=>({
-
- a:i*Math.PI*2/6,
-
- r:Math.min(w,h)*(.34+Math.random()*.12),
-
- speed:(Math.random()>.5?1:-1)*(.12+Math.random()*.09),
-
- size:Math.random()*.35+.8
-
+ angle:i*Math.PI/3,
+ speed:(i%2?1:-1)*(.0015+Math.random()*.001),
+ size:.65+Math.random()*.4
 }));
 
 function glow(x,y,r,color){
-
- let g=ctx.createRadialGradient(x,y,0,x,y,r);
-
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);
  g.addColorStop(0,color);
-
  g.addColorStop(1,"transparent");
-
  ctx.fillStyle=g;
-
- ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-
+ ctx.beginPath();
+ ctx.arc(x,y,r,0,Math.PI*2);
+ ctx.fill();
 }
 
-function petal(x,y,R,a,layer){
-
+function drawPetal(x,y,R,a,scale){
  ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(a);
 
- ctx.translate(x,y);ctx.rotate(a);
-
- let scale=layer===0?1:.73;
-
- let r=R*scale;
+ const r=R*scale;
 
  ctx.beginPath();
-
  ctx.moveTo(0,0);
+ ctx.bezierCurveTo(-r*.38,-r*.25,-r*.43,-r*.78,0,-r);
+ ctx.bezierCurveTo(r*.43,-r*.78,r*.38,-r*.25,0,0);
 
- ctx.bezierCurveTo(-r*.32,-r*.22,-r*.42,-r*.77,0,-r);
-
- ctx.bezierCurveTo(r*.42,-r*.77,r*.32,-r*.22,0,0);
-
- let g=ctx.createLinearGradient(-r*.2,0,r*.2,-r);
-
- g.addColorStop(0,"rgba(255,250,239,.92)");
-
- g.addColorStop(.28,"rgba(205,220,244,.88)");
-
- g.addColorStop(.72,"rgba(135,163,203,.72)");
-
- g.addColorStop(1,"rgba(226,232,248,.94)");
+ const g=ctx.createLinearGradient(-r*.3,0,r*.3,-r);
+ g.addColorStop(0,"rgba(248,247,255,.95)");
+ g.addColorStop(.35,"rgba(190,207,236,.88)");
+ g.addColorStop(.72,"rgba(118,146,193,.75)");
+ g.addColorStop(1,"rgba(241,239,255,.95)");
 
  ctx.fillStyle=g;
-
- ctx.shadowColor="#c9dcff";
-
- ctx.shadowBlur=layer===0?13:8;
-
+ ctx.shadowColor="#c4d8ff";
+ ctx.shadowBlur=17;
  ctx.fill();
 
  ctx.shadowBlur=0;
-
  ctx.strokeStyle="rgba(255,255,255,.75)";
-
- ctx.lineWidth=1.2;ctx.stroke();
-
- // Nervadura central
+ ctx.lineWidth=1.1;
+ ctx.stroke();
 
  ctx.beginPath();
-
  ctx.moveTo(0,-r*.08);
-
- ctx.quadraticCurveTo(r*.04,-r*.48,0,-r*.91);
-
- ctx.strokeStyle="rgba(255,255,255,.45)";
-
- ctx.lineWidth=1;ctx.stroke();
-
- // Brillo interior
-
- ctx.beginPath();
-
- ctx.moveTo(-r*.12,-r*.2);
-
- ctx.quadraticCurveTo(-r*.23,-r*.55,0,-r*.83);
-
- ctx.strokeStyle="rgba(255,255,255,.24)";
-
+ ctx.quadraticCurveTo(r*.04,-r*.5,0,-r*.92);
+ ctx.strokeStyle="rgba(255,255,255,.42)";
+ ctx.lineWidth=1;
  ctx.stroke();
 
  ctx.restore();
-
 }
 
 function flower(x,y){
+ const R=Math.min(w,h)*.22;
+ const pulse=1+Math.sin(t*.025)*.025;
 
- let pulse=1+Math.sin(t*.8)*.025;
-
- let R=Math.min(w,h)*.235*pulse;
-
- glow(x,y,R*2.1,"rgba(139,174,255,.12)");
-
- // Pétalos exteriores
+ glow(x,y,R*2.5,"rgba(133,166,255,.14)");
 
  for(let i=0;i<18;i++){
-
-  petal(x,y,R,i*Math.PI*2/18,0);
-
+  drawPetal(x,y,R*pulse,i*Math.PI*2/18,1);
  }
-
- // Segunda corona
 
  for(let i=0;i<14;i++){
-
-  petal(x,y,R*.78,i*Math.PI*2/14+.12,1);
-
+  drawPetal(x,y,R*.78*pulse,i*Math.PI*2/14+.12,1);
  }
 
- // Anillos lunares
+ for(let i=0;i<7;i++){
+  drawPetal(x,y,R*.49*pulse,i*Math.PI*2/7+.2,.85);
+ }
 
- for(let i=0;i<5;i++){
-
+ for(let i=0;i<4;i++){
   ctx.beginPath();
-
-  ctx.arc(x,y,14+i*8,0,Math.PI*2);
-
-  ctx.strokeStyle=`rgba(255,235,178,${.25-i*.035})`;
-
-  ctx.lineWidth=1;ctx.stroke();
-
+  ctx.arc(x,y,12+i*9,0,Math.PI*2);
+  ctx.strokeStyle=`rgba(255,232,185,${.3-i*.05})`;
+  ctx.lineWidth=1;
+  ctx.stroke();
  }
 
- glow(x,y,65,"rgba(255,239,184,.28)");
-
- glow(x,y,31,"rgba(255,250,215,.75)");
-
- glow(x,y,12,"rgba(255,255,240,.95)");
-
- ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);
-
- ctx.fillStyle="#fffde9";ctx.fill();
-
-}
-
-function leaf(x,y,a,s){
-
- ctx.save();ctx.translate(x,y);ctx.rotate(a);
+ glow(x,y,55,"rgba(255,224,161,.3)");
+ glow(x,y,24,"rgba(255,246,211,.8)");
+ glow(x,y,9,"rgba(255,255,239,1)");
 
  ctx.beginPath();
-
- ctx.moveTo(0,0);
-
- ctx.quadraticCurveTo(s*.5,-s*.8,s,-s*.25);
-
- ctx.quadraticCurveTo(s*.55,s*.2,0,0);
-
- ctx.strokeStyle="rgba(112,190,169,.65)";
-
- ctx.lineWidth=1.3;ctx.stroke();
-
- ctx.restore();
-
+ ctx.arc(x,y,4,0,Math.PI*2);
+ ctx.fillStyle="#fff";
+ ctx.fill();
 }
-
-function stems(x,y){
-
- ctx.save();
-
- ctx.lineWidth=1.7;
-
- ctx.strokeStyle="rgba(85,164,146,.65)";
-
- for(let side of [-1,1]){
-
-  ctx.beginPath();
-
-  ctx.moveTo(x,y+Rbase());
-
-  ctx.bezierCurveTo(
-
-   x+side*35,y+Rbase()+65,
-
-   x+side*155,y+Rbase()+110,
-
-   x+side*w*.48,y+Rbase()+180
-
-  );
-
-  ctx.stroke();
-
-  for(let i=0;i<5;i++){
-
-   let lx=x+side*(45+i*27);
-
-   let ly=y+Rbase()+45+i*25;
-
-   leaf(lx,ly,side*.65,27);
-
-   leaf(lx+side*9,ly+8,-side*.8,23);
-
-  }
-
- }
-
- ctx.restore();
-
-}
-
-function Rbase(){return Math.min(w,h)*.20}
 
 function moth(x,y,a,size){
-
  ctx.save();
-
  ctx.translate(x,y);
-
  ctx.rotate(a+Math.PI/2);
-
  ctx.scale(size,size);
 
- let flap=Math.sin(t*5+x)*.35;
+ const flap=Math.sin(t*.12+x)*.3;
 
  for(let side of [-1,1]){
-
-  ctx.save();ctx.scale(side,1);ctx.rotate(flap);
-
-  // Ala superior
+  ctx.save();
+  ctx.scale(side,1);
+  ctx.rotate(flap);
 
   ctx.beginPath();
-
   ctx.moveTo(0,0);
-
-  ctx.bezierCurveTo(7,-8,12,-27,29,-25);
-
-  ctx.bezierCurveTo(35,-18,25,-5,0,0);
-
-  ctx.fillStyle="rgba(208,220,245,.14)";
-
+  ctx.bezierCurveTo(8,-10,14,-29,29,-25);
+  ctx.bezierCurveTo(34,-17,25,-5,0,0);
+  ctx.fillStyle="rgba(212,225,255,.2)";
   ctx.fill();
-
-  ctx.strokeStyle="rgba(231,239,255,.85)";
-
-  ctx.lineWidth=1.3;ctx.stroke();
-
-  // Ala inferior
+  ctx.strokeStyle="rgba(237,243,255,.9)";
+  ctx.lineWidth=1.2;
+  ctx.stroke();
 
   ctx.beginPath();
-
   ctx.moveTo(0,2);
-
-  ctx.bezierCurveTo(9,5,17,17,11,25);
-
-  ctx.bezierCurveTo(2,28,-5,12,0,2);
-
-  ctx.fillStyle="rgba(208,220,245,.12)";
-
+  ctx.bezierCurveTo(9,7,17,19,10,25);
+  ctx.bezierCurveTo(2,27,-5,12,0,2);
+  ctx.fillStyle="rgba(211,222,255,.13)";
   ctx.fill();
-
   ctx.stroke();
 
   ctx.restore();
-
  }
 
  ctx.beginPath();
-
  ctx.ellipse(0,0,2,9,0,0,Math.PI*2);
-
- ctx.fillStyle="#e9e5d5";ctx.fill();
+ ctx.fillStyle="#eee8d9";
+ ctx.fill();
 
  ctx.restore();
+}
 
+function leaf(x,y,a,s){
+ ctx.save();
+ ctx.translate(x,y);
+ ctx.rotate(a);
+
+ ctx.beginPath();
+ ctx.moveTo(0,0);
+ ctx.quadraticCurveTo(s*.5,-s*.8,s,-s*.25);
+ ctx.quadraticCurveTo(s*.55,s*.2,0,0);
+ ctx.strokeStyle="rgba(117,181,163,.75)";
+ ctx.lineWidth=1.4;
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function stems(x,y){
+ const base=Math.min(w,h)*.19;
+
+ for(let side of [-1,1]){
+  ctx.beginPath();
+  ctx.moveTo(x,y+base);
+  ctx.bezierCurveTo(
+   x+side*35,y+base+65,
+   x+side*145,y+base+105,
+   x+side*w*.43,y+base+175
+  );
+  ctx.strokeStyle="rgba(103,174,153,.7)";
+  ctx.lineWidth=1.6;
+  ctx.stroke();
+
+  for(let i=0;i<5;i++){
+   const lx=x+side*(40+i*27);
+   const ly=y+base+40+i*24;
+   leaf(lx,ly,side*.7,27);
+   leaf(lx+side*8,ly+8,-side*.8,22);
+  }
+ }
 }
 
 function draw(){
+ ctx.clearRect(0,0,w,h);
 
- let bg=ctx.createLinearGradient(0,0,0,h);
+ const bg=ctx.createLinearGradient(0,0,0,h);
+ bg.addColorStop(0,"#05091e");
+ bg.addColorStop(.5,"#0b1637");
+ bg.addColorStop(1,"#101b39");
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,w,h);
 
- bg.addColorStop(0,"#05091f");
-
- bg.addColorStop(.5,"#0b1535");
-
- bg.addColorStop(1,"#111d3d");
-
- ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-
- // Nebulosas suaves
-
- glow(w*.2,h*.35,w*.45,"rgba(68,88,158,.10)");
-
- glow(w*.8,h*.65,w*.4,"rgba(93,111,177,.09)");
-
- // Estrellas
+ glow(w*.2,h*.3,w*.45,"rgba(69,90,163,.12)");
+ glow(w*.8,h*.7,w*.4,"rgba(93,111,177,.09)");
 
  stars.forEach(s=>{
-
-  let a=.3+.7*(.5+.5*Math.sin(t*s.s*35+s.p));
-
-  ctx.fillStyle=`rgba(226,235,255,${a})`;
-
+  const a=.25+.75*(.5+.5*Math.sin(t*.035+s.p));
+  ctx.fillStyle=`rgba(225,235,255,${a})`;
   ctx.beginPath();
-
   ctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);
-
   ctx.fill();
-
  });
 
- // Partículas flotantes
-
- motes.forEach(m=>{
-
-  let yy=(m.y-t*.008+1)%1;
-
-  glow(m.x*w,yy*h,m.r*5,"rgba(192,212,255,.28)");
-
+ particles.forEach(p=>{
+  p.y-=p.speed;
+  if(p.y<0)p.y=1;
+  glow(p.x*w,p.y*h,p.r*5,"rgba(190,210,255,.3)");
  });
 
- let x=w/2,y=h*.43;
+ if(revealed){
+  const x=w/2;
+  const y=h*.39;
+  const fade=Math.min(1,(t-20)/85);
 
- flower(x,y);
+  ctx.save();
+  ctx.globalAlpha=Math.max(0,fade);
 
- // Polillas orbitando la flor
+  flower(x,y);
 
- moths.forEach(m=>{
+  moths.forEach(m=>{
+   m.angle+=m.speed;
+   const orbit=Math.min(w,h)*(.34+Math.sin(t*.01+m.angle)*.025);
+   moth(
+    x+Math.cos(m.angle)*orbit,
+    y+Math.sin(m.angle)*orbit*.72,
+    m.angle,m.size
+   );
+  });
 
-  let a=m.a+t*m.speed;
+  stems(x,y);
+  ctx.restore();
+ }
 
-  let orbit=Math.min(w,h)*(.34+Math.sin(t*.3+m.a)*.025);
-
-  moth(
-
-   x+Math.cos(a)*orbit,
-
-   y+Math.sin(a)*orbit*.72,
-
-   a,m.size
-
-  );
-
- });
-
- // Tallos y hojas
-
- stems(x,y);
-
- t+=.016;
-
+ t++;
  requestAnimationFrame(draw);
-
 }
 
+document.getElementById("reveal").addEventListener("click",()=>{
+ if(revealed)return;
+ revealed=true;
+ document.getElementById("welcome").classList.add("hide");
+
+ setTimeout(()=>{
+  document.getElementById("signature").classList.add("show");
+ },1100);
+});
+
 draw();
-
 </script>
-
 </body>
-
 </html>
